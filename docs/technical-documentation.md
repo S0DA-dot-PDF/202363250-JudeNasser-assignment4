@@ -1,333 +1,267 @@
 # Technical Documentation
 
-**Project:** Personal Portfolio — SWE 363 Assignment 2: Interactive Features
+**Project:** Personal Portfolio — SWE 363 Assignment 4: Personal Web Application
 **Author:** Jude Nasser · 202363250
+**Live site:** [YOUR SITE LINK]
 
 ---
 
 ## 1. Overview
 
-This is a static personal portfolio website built with HTML, CSS and vanilla JavaScript. It has three content sections — About Me, Projects and Contact — and a button that switches the whole site between a light and a dark colour palette.
+This is a single-page portfolio website built with HTML, CSS and vanilla JavaScript. There is no back end, no framework and no build step. The browser opens `index.html` and everything runs on the visitor's side. The one outside service is DummyJSON, which provides the quotes.
 
-Assignment 2 builds on the Assignment 1 site and adds three interactive features:
+The site grew over four assignments:
 
-- **Personal greeting with a remembered name.** After a valid form submission the page greets the visitor by name and saves the name in `localStorage`. Returning visitors are welcomed back and find their name already filled in.
-- **JavaScript form validation.** The contact form checks for empty fields and invalid email addresses and explains the problem in a message on the page.
-- **Animated project cards.** Hovering a card fades it into the opposite colour palette.
-
-There is no back end, no framework and no dependencies. The browser opens `index.html` directly and everything runs client-side.
-
----
-
-## 2. File Structure
-
-```
-202363250-JudeNasser-assignment2/
-├── index.html                      # all page content and structure
-├── css/
-│   └── styles.css                  # all styling, both colour palettes, layout, hover animation
-├── js/
-│   └── script.js                   # theme toggle, greeting and form validation
-├── assets/
-│   └── images/                     # the two project card images
-├── docs/
-│   ├── ai-usage-report.md          # how AI tools were used
-│   └── technical-documentation.md  # this file
-├── .gitignore
-└── README.md
-```
-
-Each file has one job. `index.html` says what is on the page, `styles.css` decides how it looks, and `script.js` handles everything that happens in response to the user: the theme toggle, the greeting and the form validation. Nothing about appearance lives outside the stylesheet.
+| Assignment | What was added |
+|---|---|
+| 1 | Page structure, colour system, theme toggle |
+| 2 | Contact form checks, personal greeting, card hover animation |
+| 3 | Quote API, project filter and sort, remembered theme, visit timer |
+| 4 | Lamp switch with sound, fading lights, project images, live site |
 
 ---
 
-## 3. Architecture and Separation of Concerns
+## 2. Architecture
 
-The three files divide the work as follows:
+| File | Job |
+|---|---|
+| `index.html` | What is on the page |
+| `css/styles.css` | How it looks |
+| `js/script.js` | What happens when the visitor does something |
 
-- **HTML** — structure and content only. No inline styles, no `style` attributes.
-- **CSS** — every visual decision: colour, spacing, layout, borders, typography, animation.
-- **JavaScript** — behaviour. It changes attributes and text; it never changes a style.
+JavaScript changes text, attributes and elements. It never sets a colour or any other style. The script is loaded with `defer`, so it runs after the browser has read the whole page and every element it looks for already exists.
 
-The theme toggle is where this division does real work. Clicking the button runs JavaScript that does exactly one thing: it adds or removes `data-theme="dark"` on the `<html>` element. It sets no colours. The stylesheet has a `[data-theme="dark"]` rule that redefines eight colour variables, and because every rule in the file refers to those variables rather than to literal colour values, the entire page repaints from that single attribute change.
+`script.js` is split into sections: theme, contact form, quote API, projects and visit timer. The last four lines start the page:
 
-The Assignment 2 features follow the same rule. The greeting and the error messages are written into `<p>` elements that already exist in the HTML, using `textContent`. The hover animation is pure CSS and needs no JavaScript at all.
+```javascript
+applyTheme();
+updateProjects();
+updateVisitTimer();
+setInterval(updateVisitTimer, 1000);
+```
+
+### Where data is kept
+
+| Data | Where | Lasts |
+|---|---|---|
+| Light or dark choice | `theme` variable and `localStorage` | Until the visitor clears site data |
+| Visitor's name | `localStorage` | Until the visitor clears site data |
+| Project list | `projects` array in `script.js` | Part of the code |
+| Filter and sort choice | The two dropdowns | Until the page is reloaded |
+| Visit start time | `visitStart` variable | Until the page is reloaded |
+
+---
+
+## 3. The Lamp Switch (Assignment 4)
+
+This is the creative feature. The night mode button became a lamp: it sits at the top of the page, its text says what clicking it will do, and it clicks like a real switch.
+
+### 3.1 What happens on a click
+
+```javascript
+const clickSound = new Audio("assets/sounds/switch.mp3");
+
+toggle.addEventListener("click", () => {
+    theme = theme === "Dark" ? "Light" : "Dark";
+
+    localStorage.setItem("theme", theme);
+
+    applyTheme();
+
+    clickSound.currentTime = 0;
+    clickSound.play();
+});
+```
+
+1. The `theme` variable flips.
+2. The new value is saved in the browser.
+3. `applyTheme()` makes the page match it.
+4. The sound goes back to the start and plays. Without `currentTime = 0`, clicking again while the sound was still playing would not restart it.
+
+### 3.2 Making the page match the theme
+
+```javascript
+function applyTheme() {
+    if (theme === "Dark") {
+        root.setAttribute("data-theme", "dark");
+    } else {
+        root.removeAttribute("data-theme");
+    }
+
+    toggle.textContent = theme === "Dark" ? "💡 Lights on" : "💡 Lights off";
+    toggle.setAttribute("aria-pressed", String(theme === "Dark"));
+}
+```
+
+`applyTheme()` runs in two situations: after every click, and once when the page opens, to restore the saved choice.
+
+**Why the sound is in the click handler and not in `applyTheme()`.** If it were in `applyTheme()`, the page would also try to play it on opening, when nobody has touched the lamp. Browsers usually block sound before the visitor has interacted with the page, so this would also cause an error in the console.
+
+**Why the lamp text is set in JavaScript.** `applyTheme()` replaces the button's text as soon as the page loads, so a change made only in the HTML would disappear straight away.
+
+### 3.3 The fade
+
+`body` and `header` both have `transition: background-color 0.3s ease`. The header needs its own rule because it has its own background colour. With the rule on `body` only, the header would change instantly while the rest of the page faded. The timing matches the project cards.
 
 ---
 
 ## 4. The Colour System
 
-The palette is defined once as CSS custom properties on `:root`:
+All colours are CSS variables defined on `:root`. Dark mode redefines the same names:
 
-```css
-:root {
-  --ink:      #242220;   /* body text */
-  --paper:    #faf7f2;   /* card background */
-  --invpaper: #271d23;   /* card background on hover */
-  --invink:   #f2e7ec;   /* card text on hover */
-  --shell:    #f0ece6;   /* page background */
-  --accent:   #7a5c3e;   /* borders and links */
-  --muted:    #8a8279;   /* secondary text */
-  --rule:     #ddd6cc;   /* divider lines */
-}
-```
+| Variable | Light | Dark | Used for |
+|---|---|---|---|
+| `--ink` | `#242220` | `#f2e7ec` | Headings and main text |
+| `--paper` | `#faf7f2` | `#271d23` | Card background |
+| `--shell` | `#f0ece6` | `#1b1418` | Page background |
+| `--accent` | `#7a5c3e` | `#d99ab0` | Borders, links, labels |
+| `--muted` | `#8a8279` | `#a8949c` | Paragraph text |
+| `--invpaper` | `#271d23` | `#faf7f2` | Card background on hover |
+| `--invink` | `#f2e7ec` | `#242220` | Card text on hover |
+| `--rule` | `#ddd6cc` | `#3a2c33` | Divider colour, not used at the moment |
 
-Every rule in the stylesheet uses `var(--name)` instead of a hex value. Dark mode is then one additional block that redefines the same eight names with different values:
+Setting `data-theme="dark"` on `<html>` is enough to repaint the whole page, because the rules use the variable names and not the colours themselves.
 
-```css
-[data-theme="dark"] {
-  --ink:      #f2e7ec;
-  --paper:    #271d23;
-  --invpaper: #faf7f2;
-  --invink:   #242220;
-  --shell:    #1b1418;
-  --accent:   #d99ab0;
-  --muted:    #a8949c;
-  --rule:     #3a2c33;
-}
-```
-
-The variable names never change — only their values — so no other rule in the file needed editing to support a second theme.
-
-I found out in practice why this only works if the discipline is complete. My first version had four colours written literally: `aliceblue` on the cards, `rgb(255, 240, 254)` on the header, and `#7a5c3e` in two border declarations. Those four covered most of the visible page, so switching to dark mode appeared to do almost nothing. Replacing them with `var(--paper)`, `var(--shell)` and `var(--accent)` fixed it. A hardcoded colour is invisible to the theme system.
-
-**The two hover variables (Assignment 2).** `--invpaper` and `--invink` are used only by the card hover effect (Section 9). Each one holds the *other* palette's card background or text colour: in light mode they are the dark values, and in dark mode they are the light values. Because both theme blocks define them, the hover effect always flips a card into the opposite palette, whichever theme is active, without any extra rule for dark mode.
-
-One deliberate choice in both palettes: `--paper` is kept lighter than `--shell`. That small difference is what makes the cards read as sitting on top of the page rather than being cut out of it, and it holds in dark mode as well as light.
+I learned in Assignment 1 why this only works if every colour uses a variable. My first version had four colours written directly in the rules, and they covered most of the visible page, so dark mode seemed to do almost nothing.
 
 ---
 
-## 5. Layout
+## 5. Inspirational Quote
 
-The site uses Flexbox throughout. Each container declares its own direction:
+`loadQuote()` runs when **Load Quote** is clicked:
 
-| Container | Direction | Purpose |
-|---|---|---|
-| `body` | column | major sections stack with even spacing |
-| `header` | column | title and tagline, centred |
-| `.aboutMe` | column | paragraphs stack |
-| `.projects` | row | the two cards sit side by side |
-| `.projectsCard` | column | contents of each card stack |
-| `form` | row | fields laid out horizontally and centred |
+1. It shows "Loading…".
+2. It asks `https://dummyjson.com/quotes/random` for a quote with `fetch`.
+3. If the reply isn't successful, it throws an error. `fetch` does this by itself only when the network fails, so a server error has to be checked with `response.ok`.
+4. It shows the quote and its author.
+5. If anything failed, `catch` shows "Sorry, we couldn't load a quote. Please try again."
 
-`flex-direction` applies only to a container's *direct children*, which is why `.projects` can run as a row while each `.projectsCard` inside it runs as a column. The two settings never conflict.
-
-`align-items: flex-start` on `.projects` stops one card from stretching to match the height of the other, which is the default behaviour and looks wrong when the two cards have different amounts of text.
-
-Spacing is handled entirely by `gap` rather than margins. To make that work, the browser's default margins are removed from headings and paragraphs first. This matters specifically because margins **do not collapse inside a flex container** — two adjacent 16px margins that would normally merge into one instead add together and then add again to the `gap`, which produced roughly three times the intended spacing before the reset was in place.
+The quote is loaded only when the visitor asks for it, so the page opens without waiting for another website.
 
 ---
 
-## 6. Responsive Design
+## 6. Projects
 
-The project cards use `flex: 1 1 300px` inside a container with `flex-wrap: wrap`. Each card asks for 300px, grows to share whatever space is available, and shrinks when it has to. Once the container is too narrow for two cards at 300px, the second wraps onto its own line and the layout becomes a single column.
+Each project is an object in the `projects` array, with a name, description, link, image, category and date. `renderProjects()` builds one card for each. To add a project, add an object to the array. The HTML doesn't need to change.
 
----
+`updateProjects()` runs when the page opens and whenever a dropdown changes:
 
-## 7. Theme Toggle (from Assignment 1)
+1. **Filter** — keep the projects in the chosen category, or all of them.
+2. **Sort** — order what is left with `compareProjects()`.
+3. **Render** — clear the old cards and build the new ones. If nothing is left, a message is shown instead.
 
-The theme toggle is one event listener:
-
-```javascript
-const toggle = document.querySelector("#themeToggle");
-const root = document.documentElement;
-
-toggle.addEventListener("click", function () {
-  const isDark = root.getAttribute("data-theme") === "dark";
-  ...
-});
-```
-
-**How it works:**
-
-1. `querySelector("#themeToggle")` locates the button using a CSS selector — the same syntax used in the stylesheet.
-2. `documentElement` is the `<html>` element. The attribute has to go there because the colour variables are defined on `:root`, which *is* `<html>`; putting it lower in the tree would limit which elements inherit the change.
-3. `addEventListener("click", …)` hands a function to the browser to be called on each click. The function is not run at load time.
-4. `getAttribute("data-theme")` returns `"dark"` or `null`. Comparing it to `"dark"` with `===` turns the current state into a boolean.
-5. `setAttribute` / `removeAttribute` flips it, and the browser re-evaluates which CSS rules match.
-6. The button's `textContent` and `aria-pressed` attribute are updated so both the label and the accessibility state stay in sync with the theme.
-
-`data-theme` is a custom `data-*` attribute — HTML reserves that prefix for author-defined attributes, so it is valid without being a built-in feature.
-
-**No state variable is stored.** The attribute on `<html>` *is* the state, and it is read fresh on every click. Keeping a separate JavaScript variable alongside it would introduce the possibility of the two disagreeing; with a single source of truth that cannot happen.
-
-The trigger is a real `<button>` rather than a styled `<div>`. A button is focusable, responds to Enter and Space, and is announced correctly by screen readers — all without any extra code.
+Each project has two dates. `date` is written as `YYYY-MM`, so sorting it as text also sorts it by time. `dateLabel` is the version visitors read, such as "Expected May 2028".
 
 ---
 
-## 8. Personal Greeting and Form Validation (Assignment 2)
+## 7. Contact Form and Greeting
 
-These two features share the contact form. The greeting reuses the form's **Name** field rather than adding a separate name box, so the visitor only types their name once.
+The form uses `novalidate` to switch off the browser's own pop-ups, so the page can show its own messages. When it is submitted, the script:
 
-| Element | `id` | Role |
-|---|---|---|
-| `<form novalidate>` | `contactForm` | the contact form; its `submit` event drives both features |
-| `<input type="text">` | `name` | the visitor's name — validated, saved and greeted |
-| `<input type="email">` | `email` | validated |
-| `<textarea>` | `message` | validated |
-| `<p aria-live="polite">` | `greetingMessage` | where the greeting appears |
-| `<p aria-live="polite">` | `errorMessage` | where validation errors appear |
+1. Stops the page from reloading with `event.preventDefault()`.
+2. Clears the old messages.
+3. Trims the three fields, so spaces alone count as empty.
+4. Shows "Please fill in all fields." if one is empty.
+5. Shows "Please enter a valid email address." if the browser's own email rule (`validity.valid`) rejects it.
+6. Saves the name and shows "Welcome, [name]!".
 
-### 8.1 Greeting returning visitors
+When the page opens and a name is already saved, it shows "Welcome back, [name]!" and fills in the name field.
 
-This runs once, when the page loads:
-
-```javascript
-const savedName = localStorage.getItem("name");
-
-if (savedName) {
-    greetingMessage.textContent = `Welcome back, ${savedName}!`;
-    nameInput.value = savedName;
-}
-```
-
-`localStorage.getItem` returns `null` when nothing has been saved, so a first-time visitor skips the `if` block and sees no greeting. A returning visitor sees "Welcome back, [name]!" and finds the Name field pre-filled.
-
-`localStorage` stores text per website in the visitor's own browser. It survives reloads and closing the browser, but it is never sent to a server.
-
-### 8.2 Handling a submission
-
-A single `submit` listener on the form does the rest. In order, it:
-
-1. **Calls `event.preventDefault()`.** The site has no server, so the browser's default submit — navigating to a new page — must not happen.
-2. **Clears both messages,** so an old error or greeting never sits next to a new one.
-3. **Reads and trims all three fields.** `trim()` removes spaces at both ends, so a field containing only spaces counts as empty.
-4. **Checks for empty fields.** If any is empty, it shows "Please fill in all fields." and stops (`return`).
-5. **Checks the email.** If `emailInput.validity.valid` is `false`, it shows "Please enter a valid email address." and stops. This reuses the browser's own email rule for `type="email"`, so no custom regular expression is needed.
-6. **Saves the name** with `localStorage.setItem("name", name)` — only after both checks have passed.
-7. **Shows the greeting,** "Welcome, [name]!", immediately — no reload needed.
-
-```javascript
-if (!name || !email || !message) {
-    errorMessage.textContent = "Please fill in all fields.";
-    return;
-}
-
-if (!emailInput.validity.valid) {
-    errorMessage.textContent = "Please enter a valid email address.";
-    return;
-}
-
-localStorage.setItem("name", name);
-greetingMessage.textContent = `Welcome, ${name}!`;
-```
-
-### 8.3 Why the form uses `novalidate`
-
-With `required` and `type="email"` alone, the browser runs its own validation: it shows a pop-up and blocks the `submit` event before any JavaScript runs, so the page's own error messages would never appear. Adding `novalidate` to the `<form>` switches the browser's checking off and leaves validation to `script.js`.
-
-`required` and `type="email"` are still on the inputs. They tell assistive technology which fields are required, they bring up the email keyboard on phones, and they are what `emailInput.validity.valid` checks against — `validity` keeps working even with `novalidate`.
-
-### 8.4 Implementation notes
-
-- **Saving on submit, not while typing.** My first version saved the name on the `input` event, which fires on every keystroke. That saved half-typed names ("J", "Ju", …), saved a name even if the visitor never submitted, and never updated the greeting until the page was reloaded. Moving the logic into the `submit` handler fixed all three.
-- **`textContent`, not `innerHTML`.** The visitor's name is inserted into the page as plain text. A "name" such as `<img src=x onerror=alert(1)>` is displayed as those characters instead of being run as HTML.
-- **`aria-live="polite"`** on both message elements makes screen readers announce a new greeting or error without the visitor having to find it.
-- **Placement.** The greeting and error messages appear directly below the form, where the visitor has just acted.
+- **Saving on submit, not while typing.** My first version saved the name on every keystroke, which stored half-typed names. Moving it to the submit handler fixed that.
+- **`textContent`, not `innerHTML`.** The visitor's name is shown as plain text, so HTML typed into the name field is displayed and not run.
 
 ---
 
-## 9. Card Hover Animation (Assignment 2)
+## 8. Visit Timer
 
-The animation is pure CSS:
+The page saves the time it was opened. Every second, `updateVisitTimer()` works out the difference and shows it as "12s" or "2m 10s". Working from the start time, and not adding one each second, keeps it correct even if the browser slows the timer down in a background tab.
 
-```css
-.projectsCard {
-  /* ...layout, border and colour rules... */
-  background-color: var(--paper);
-  color: var(--ink);
-  transition: background-color 0.3s ease, color 0.3s ease;
-}
+---
 
-.projectsCard:hover {
-  background-color: var(--invpaper);
-  color: var(--invink);
-}
+## 9. Layout and Responsive Design
 
-.projectsCard h2,
-.projectsCard p,
-.projectsCard a {
-  transition: color 0.3s ease;
-}
+The layout uses Flexbox. Each card has `flex: 1 1 300px` and a maximum width of 420px, inside a container with `flex-wrap: wrap`. Cards sit side by side when there is room and stack when there isn't, without a media query. The contact form wraps in the same way.
 
-.projectsCard:hover h2,
-.projectsCard:hover p,
-.projectsCard:hover a {
-  color: var(--invink);
-}
-```
-
-**Why the headings, paragraphs and links need their own rules.** `h2` and `p` have their colours set globally (`h2 { color: var(--ink); }`, `p { color: var(--muted); }`), and links have their own colour, so none of them inherit the card's `color`. Without the second pair of rules, paragraph text stayed in the muted colour on the flipped card, which was hard to read — especially in dark mode, where the hovered card turns light.
-
-**Why the transitions are in the normal rules, not in `:hover`.** The browser uses the `transition` of the state an element is moving *into*. A transition written only inside `:hover` animates on the way in, but the colour snaps back instantly when the mouse leaves. Placing it in the normal rule makes it apply in both states, so the card fades both ways.
-
-**Timing.** 0.3 seconds with `ease` is long enough to read as a smooth fade and short enough not to distract.
+`align-items: flex-start` stops a short card from stretching to match a taller one. Card images use `object-fit: contain`, so logos are not cropped.
 
 ---
 
 ## 10. Accessibility
 
-Implemented:
-
 - `lang="en"` on `<html>`
-- `alt` text on both project images
-- `<label for="…">` bound to every form field by matching `id`
-- `required` and `type="email"` kept on the inputs for assistive technology and mobile keyboards, with validation handled by JavaScript (`novalidate`)
-- Greeting and error messages in `aria-live="polite"` regions, so screen readers announce them
-- A semantic `<button>` for the theme toggle, with `aria-pressed` reflecting its state
-- External links carry `target="_blank"` with `rel="noopener noreferrer"`
-- The hover effect is decorative only: all card content and links are available without hovering
+- A label for every form field and dropdown
+- Alternative text on every project image, using the project's name
+- The lamp is a real `<button>`, so it works with Tab, Enter and Space
+- Greeting and error messages use `aria-live="polite"`, so screen readers announce them
+- The lamp's sound is never the only sign that something happened, because the colours and the text change too
 
-**Known limitation:** the secondary text colour `--muted` (`#8a8279`) against the light background `--shell` (`#f0ece6`) gives a contrast ratio of roughly 3:1, below the WCAG AA minimum of 4.5:1 for body text. It was kept for visual reasons. A darker value such as `#6b635a` would clear the threshold while preserving the same effect, and that is the change I would make in a future revision.
+**Contrast.** Paragraph text (`--muted`) has a contrast of about 3.2:1 on the light background, below the 4.5:1 that WCAG AA asks for. In dark mode it is about 6.4:1, which passes. Changing the light value to `#6b635a` would raise it to about 5:1.
 
 ---
 
-## 11. Design Decisions and Trade-offs
+## 11. Design Decisions
 
-**Flexbox rather than CSS Grid for the card row.** Grid would have expressed "two equal columns" more directly, but Flexbox with `flex-wrap` produces the responsive behaviour without a media query, and the card count is not fixed. Grid would be the better choice if the layout ever needed alignment in two dimensions at once.
+**Plain JavaScript, not React.** I tried rewriting the site in React during Assignment 3. It broke, because browsers can't run React's JSX without a build step. Everything the site needs works in plain JavaScript, so I went back.
 
-**`object-fit: contain` rather than `cover` for card images.** `cover` fills the box by cropping, which looks better for photographs but cuts the edges off a logo. Since one of the two images is the KFUPM logo, `contain` was the correct trade-off: nothing is cropped, at the cost of empty space when an image's proportions don't match the 3:2 box.
+**A lamp, not another button.** The site already had a theme toggle at the bottom of the page, where it was easy to miss. Turning it into a lamp made it part of the page's personality and gave it a reason to be at the top.
 
-**A single page rather than separate pages per section.** Earlier drafts considered separate pages for each section and a gallery with search. A single page keeps all three required sections immediately visible, avoids duplicating navigation markup across files, and matches the requirements the assignment asks for.
+**A full colour flip on card hover.** A lighter effect was considered. I kept the full flip, which shows each card in the opposite palette.
 
-**Combining the greeting with the existing contact form (Assignment 2).** Instead of adding a separate name box, the greeting uses the form's Name field and the form's `submit` event, so one form provides the dynamic content, the saved data and the validation feedback.
-
-**A full colour flip on hover (Assignment 2).** A lighter effect, such as a small lift with a shadow, was considered. I kept the full colour flip, which shows each card in the opposite palette.
-
-**The browser's email rule instead of a custom pattern (Assignment 2).** `validity.valid` applies the same rule the browser uses for `type="email"`, so there is no regular expression to write or maintain. The trade-off is that the rule is lenient: it accepts addresses such as `a@b` that have no dot in the domain. For a front-end form with no server behind it, that is acceptable.
+**[ADD ONE DECISION OF YOUR OWN: what you chose and why]**
 
 ---
 
-## 12. Known Limitations and Future Work
+## 12. Challenges
 
-- **The contact form has no back end.** Messages are checked but not sent or stored. Connecting the form to a server is planned for a later assignment.
-- **There is no separate "message received" confirmation.** After a successful submit, the greeting is the only success feedback, and the message stays in its box.
-- **A failed submit hides the "Welcome back" greeting.** Both messages are cleared at the start of every submit, so a returning visitor who makes a mistake loses their greeting until the next successful submit.
-- **Storage errors are not handled.** If a browser blocks `localStorage` (for example, with all site data blocked), reading the saved name throws an error and the greeting and validation code after it does not run. Wrapping the `localStorage` calls in `try…catch` would fix this.
-- **Hover can stick on touch screens.** On phones, a tapped card can stay in its hovered colours. Limiting the hover rules with `@media (hover: hover)` would restrict them to devices with a mouse.
-- **The theme choice is not remembered.** Reloading the page returns it to light mode. Storing the choice in `localStorage` and reading it on load would fix this.
-- **The system colour scheme is ignored.** `window.matchMedia("(prefers-color-scheme: dark)")` could set the initial theme to match the visitor's operating system.
-- **Images are not optimised.** Adding `width`, `height` and `loading="lazy"` attributes would reduce layout shift and defer offscreen loading.
+| Challenge | Status |
+|---|---|
+| React broke the site | Solved: went back to plain JavaScript |
+| Night mode was forgotten after a refresh | Solved: saved in `localStorage` and read when the page opens |
+| Showing my art on the page itself | Not done yet: it is still a link to Notion |
 
 ---
 
-## 13. Testing
+## 13. Known Limitations and Future Work
 
-**Assignment 1:** tested in Chrome and Safari, and both passed. Some layout bugs appeared when the window was narrower than 400px; the flexbox width scaling had been lost and was added back, which resolved them.
+- **Art gallery.** The next feature I want to add is a gallery of my drawings on the page.
+- **The contact form doesn't send messages.** That would need a server.
+- **The lamp sound has no separate off switch.** Visitors can mute the tab.
+- **Blocked storage isn't handled.** If a browser blocks `localStorage`, the script stops. Wrapping those calls in `try…catch` would fix it.
+- **The hover effect can stick on touch screens.** `@media (hover: hover)` would limit it to devices with a mouse.
+- **The visitor's system theme is ignored.** `prefers-color-scheme` could choose the first theme.
 
-**Assignment 2:**
+---
 
-| # | Test | Expected result | Result |
-|---|---|---|---|
-| 1 | Submit with all fields empty | "Please fill in all fields." appears; no browser pop-up; page does not reload | |
-| 2 | Type only spaces in Name, fill the rest, submit | "Please fill in all fields." | |
-| 3 | Enter `jude@` as the email, fill the rest, submit | "Please enter a valid email address." | |
-| 4 | Fill all fields correctly, submit | "Welcome, [name]!" appears below the form; page does not reload | |
-| 5 | Reload after test 4 | "Welcome back, [name]!" appears; Name field is pre-filled | |
-| 6 | Clear site data, reload | No greeting; Name field is empty | |
-| 7 | Hover a project card in light mode | Card fades to the dark palette and back; all text stays readable | |
-| 8 | Hover a project card in dark mode | Card fades to the light palette and back; all text stays readable | |
-| 9 | Click the theme toggle twice | Whole site switches to dark and back; label and `aria-pressed` update | |
-| 10 | Narrow the window to phone width (~375px) | Cards stack in one column; the form fits without sideways scrolling | |
-| 11 | Use only the keyboard (Tab, Enter) | Every field and button can be reached; Enter submits the form | |
-| 12 | Repeat tests 1–9 in a second browser | Same results | |
+## 14. Deployment
+
+The site is hosted on Render as a static site, connected to the `main` branch of this repository. It has no build command, and the publish directory is `.`, the folder that contains `index.html`. Each push to `main` updates the live site.
+
+---
+
+## 15. Testing
+
+### Automated check
+
+Claude tested the site in Google Chrome on 23 December 2026 with a script. The quote service was simulated for this test, so the real one still needs to be checked by hand.
+
+| Test | Result |
+|---|---|
+| Lamp switches the colours and the text on every click | Pass |
+| Sound is silent on load and plays on each click | Pass |
+| Theme is remembered after a refresh | Pass |
+| Lamp works with the keyboard | Pass |
+| Quote is shown, and the error message appears for a server error and for no connection | Pass |
+| All four filters and all four sort orders | Pass |
+| Empty form, spaces only, wrong email and correct form | Pass |
+| "Welcome back" and the saved name after a refresh | Pass |
+| No sideways scrolling at 375px, 768px and 1280px | Pass |
+
+### My own testing
+
+| Test | Browser or device | Result |
+|---|---|---|
+| Live site opens in a private window | [FILL IN] | [FILL IN] |
+| Lamp click can be heard | [FILL IN] | [FILL IN] |
+| Load Quote shows a real quote | [FILL IN] | [FILL IN] |
+| Whole site on a phone | [FILL IN] | [FILL IN] |
+| Whole site in a second browser | [FILL IN] | [FILL IN] |
