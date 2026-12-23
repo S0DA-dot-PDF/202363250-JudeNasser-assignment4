@@ -5,6 +5,7 @@
 // No colours in here: this only flips the data-theme attribute, CSS does the rest
 const toggle = document.querySelector("#themeToggle");
 const root = document.documentElement;
+const clickSound = new Audio("assets/sounds/switch.mp3");
 
 let theme = localStorage.getItem("theme") || "Light";
 
@@ -29,6 +30,9 @@ toggle.addEventListener("click", () => {
     localStorage.setItem("theme", theme);
 
     applyTheme();
+
+    clickSound.currentTime = 0;
+    clickSound.play();
 });
 
 // ---------- Contact form ----------
