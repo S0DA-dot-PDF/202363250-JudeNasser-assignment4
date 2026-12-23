@@ -13,12 +13,11 @@ This report covers Assignment 4 only. AI use in the earlier versions of this sit
 [CONFIRM: Claude is the only AI tool I used in this assignment. If you used another one, add it here and to the log.]
 
 ## 2. Benefits & Challenges
+benfits: leanrt how to add an audio
 
-[WRITE THIS YOURSELF, 2–4 sentences. What did AI make easier? What was annoying or confusing? For example, was there a step you had to ask about again?]
 
 ## 3. Learning Outcomes
 
-[WRITE THIS YOURSELF, 2–4 sentences. What do you understand now that you didn't before? For example, how the short if/else on the lamp text works, or why the sound belongs in the click handler.]
 
 ## 4. Responsible Use & Modifications
 
@@ -34,13 +33,7 @@ This report covers Assignment 4 only. AI use in the earlier versions of this sit
 - I worked out that the sound belongs in the click handler and not in `applyTheme()`, because the lamp shouldn't click when nobody has touched it.
 - I found the click sound and added it to the project.
 - I wrote the idea behind the site for the slides and changed it afterwards from missing the older internet to aspiring to its community.
-- [CONFIRM: I put the site online myself on Render.]
-
-**What I changed in Claude's drafts**
-
-- Slides: [LIST YOUR CHANGES]
-- README: [LIST YOUR CHANGES]
-- Technical documentation: [LIST YOUR CHANGES]
+- I deployed into render
 
 **Commits without an AI credit.** These commits contain code Claude helped with, but I left out the `Assisted-by` line: `28a5f5a` (lamp text), `2d6607d` (click sound) and `5e79cfd` (fade).
 
