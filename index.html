@@ -1,0 +1,80 @@
+<!DOCTYPE html> 
+<html lang = "en">
+
+    <head>
+       <meta charset="UTF-8">
+       <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Jude Nasser | Personal Portfolio</title>
+        <link rel="stylesheet" href="css/styles.css">
+    </head>
+
+
+    <body>
+        <header>
+           <h1>Welcome to my Personal Portfolio ! :D </h1>
+           <h2><i>(Please have a seat!)</i></h2> 
+        </header>
+
+        <div class="aboutMe">
+            <h2>About Me:</h2> 
+            <p><i>Powered by curiosity, funded by sheer luck and rage.</i></p> 
+            <p>Welcome to my page! </p>
+            <p>Kind of weird to invite someone to an online area.. if it is an "area" anyways..</p>
+            <p>Moving on! this will be my pre LinkedIn profile,, since i am too scared to open a real one ha ha ha :,> ..</p>
+            <p>Hope the grader reading this (if its not automated) Enjoys!</p>
+        </div>
+
+        <div class="quoteSection">
+            <h2>Inspirational Quote</h2>
+            <p id="quote">Click the button to load a quote!</p>
+            <button id="quoteButton">Load Quote</button>
+        </div>
+
+        <h1 class="projectHeader">My Projects !</h1> 
+        
+        <label for="categoryFilter">Category:</label>
+        <select id="categoryFilter">
+            <option value="all">All Projects</option>
+            <option value="academic">Academic</option>
+            <option value="creative">Creative</option>
+           <option value="web">Web</option>
+
+        </select>
+
+        <label for="sortOrder">Sort by:</label>
+        <select id="sortOrder">
+            <option value="asc">A - Z</option>
+            <option value="desc">Z - A</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+        </select>
+        <div class="projects"> </div>
+   
+        
+
+        <footer>
+            <h2>Contact Me!</h2>
+
+            <form id="contactForm" novalidate>
+                <label for="name">Name:</label>
+                <input type="text" id="name" name="name" required>
+
+                <label for="email">Email:</label>
+                <input type="email" id="email" name="email" required>
+
+                <label for="message">Message:</label>
+                <textarea id="message" name="message" rows="5" required></textarea>
+
+                <button type="submit">Submit</button>
+            </form>
+
+            <p id="greetingMessage" aria-live="polite"></p>
+            <p id="errorMessage" aria-live="polite"></p>
+
+            <button id="themeToggle" aria-pressed="false">Night mode</button>
+            <p id="visitTimer"></p>
+        </footer>
+
+    <script src="js/script.js" defer></script>
+    </body>
+</html>
