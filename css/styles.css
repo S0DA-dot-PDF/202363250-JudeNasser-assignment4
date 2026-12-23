@@ -48,6 +48,7 @@ body {
   padding: 2.5rem;
   row-gap: 2.5rem;
   column-gap: 2.5rem;
+  transition: background-color 0.3s ease;
 }
 
 header {
@@ -60,6 +61,7 @@ header {
   border: 12px dotted var(--accent);
   border-radius: 16px;
   background-color: var(--shell);
+  transition: background-color 0.3s ease;
 }
 
 .aboutMe {
