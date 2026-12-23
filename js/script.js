@@ -17,7 +17,7 @@ function applyTheme() {
     }
 
     // Update button text
-    toggle.textContent = theme === "Dark" ? "Day mode" : "Night mode";
+    toggle.textContent = theme === "Dark" ? "💡 Lights on" : "💡 Lights off";
     // Update accessibility attribute
     toggle.setAttribute("aria-pressed", String(theme === "Dark"));
 }
